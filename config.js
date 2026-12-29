@@ -1,2 +1,2 @@
-const SUPBASE_URL= "";
-const SUPBASE_KEY= "";
+const SUPABASE_URL= "";
+const SUPABASE_KEY= "";

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Account — ElevateEdge</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="header"></header>
+<main>
+<section><div class="wrap narrow"><div class="card">
+<div class="tabs"><button type="button" id="t-login">Log in</button><button type="button" id="t-join">Create account</button></div>
+<form id="login">
+<div class="field"><label for="email">Email</label><input id="email" type="email" required autocomplete="email"></div>
+<div class="field"><label for="pass">Password</label><input id="pass" type="password" required autocomplete="current-password"></div>
+<button class="btn btn-brass">Log in</button><p class="form-msg" id="msg"></p></form>
+<form id="join" class="hidden">
+<div class="field"><label for="role">I am</label><select id="role"><option value="client">A client looking to hire</option><option value="entrepreneur">An entrepreneur offering services</option></select></div>
+<div class="field"><label for="name">Full name</label><input id="name" required maxlength="80"></div>
+<div class="field"><label for="phone">WhatsApp number</label><input id="phone" type="tel" required placeholder="6XX XXX XXX"></div>
+<div class="field"><label for="jemail">Email</label><input id="jemail" type="email" required></div>
+<div class="field"><label for="jpass">Password (8 characters or more)</label><input id="jpass" type="password" minlength="8" required></div>
+<div class="field check"><input type="checkbox" id="ok" required><label for="ok">I agree that my name and WhatsApp number are shared: publicly on my listings if I am an entrepreneur, or with the entrepreneurs I send requests to.</label></div>
+<button class="btn btn-brass" id="go">Create account</button><p class="form-msg" id="jmsg"></p></form>
+</div><p style="text-align:center"><a id="forgot" target="_blank" rel="noopener"><u>Forgot your password? Message us</u></a></p></div></section>
+</main>
+<footer id="footer"></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+layout();
+$('forgot').href = waLink(ADMIN_WHATSAPP, t('Hello, I forgot my ElevateEdge password.'));
+function show(join){ $('join').classList.toggle('hidden',!join); $('login').classList.toggle('hidden',join);
+  $('t-join').className = join ? 'on' : ''; $('t-login').className = join ? '' : 'on'; }
+$('t-login').onclick = () => show(false); $('t-join').onclick = () => show(true);
+window.onhashchange = () => show(location.hash === '#join'); show(location.hash === '#join');
+$('login').onsubmit = async e => { e.preventDefault();
+  if(!db) return say($('msg'),t('The database is not connected yet.'));
+  const { error } = await db.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value });
+  if(error) return say($('msg'), authError(error.message));
+  location.href = 'dashboard.html';
+};
+$('join').onsubmit = async e => { e.preventDefault();
+  if(!db) return say($('jmsg'),t('The database is not connected yet.'));
+  const phone = cleanPhone($('phone').value);
+  if(phone.length < 10 || phone.length > 15) return say($('jmsg'),t('Enter a valid WhatsApp number.'));
+  $('go').disabled = true;
+  const { data, error } = await db.auth.signUp({ email: $('jemail').value.trim(), password: $('jpass').value,
+    options: { data: { full_name: $('name').value.trim(), whatsapp: phone, role: $('role').value } } });
+  if(error){ $('go').disabled = false; return say($('jmsg'), authError(error.message)); }
+  if(!data.session) return say($('jmsg'),t('Account created. Check your email to confirm it, then log in.'), true);
+  location.href = 'dashboard.html';
+};
+</script>
+</body>
+</html>
